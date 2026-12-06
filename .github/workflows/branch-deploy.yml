@@ -1,0 +1,23 @@
+name: branch-deploy
+on:
+  issue_comment:
+    types: [created]
+permissions: {pull-requests: write, deployments: write, contents: write, checks: read, statuses: read}
+jobs:
+  deploy:
+    if: ${{ github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: github/branch-deploy@v12
+        id: bd
+        with:
+          environment: production
+      - if: ${{ steps.bd.outputs.continue == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.bd.outputs.sha }}
+          persist-credentials: false
+      - if: ${{ steps.bd.outputs.continue == 'true' }}
+        name: DEPLOY
+        run: |
+          echo "DEPLOYING $(git rev-parse HEAD): $(cat DEPLOY_MARKER)"
